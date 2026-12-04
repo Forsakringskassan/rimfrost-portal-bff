@@ -73,6 +73,12 @@ fk-loggings `LoggingContextClientResponseFilter` en `NullPointerException`, efte
 saknas. REST-klienten kastar den vidare utan att packa in den i `ProcessingException`, så den gav
 tidigare 500. Ett tomt 200-svar från OUL räknas också som onåbart.
 
+Avvägning: `callOul` gör om alla `RuntimeException` från själva klientanropet till 502, även fel i
+BFF:ens egen klientstack (t.ex. trasig klientkonfiguration). Det är medvetet, eftersom felen från en
+bruten anslutning inte har en egen typ. Bygg-/konfigurationsfel syns ändå i loggen, där sökningen
+loggar rotorsakens klassnamn och övriga ändpunkter hela undantaget. När fk-logging null-säkrar
+`LoggingContextClientResponseFilter` kan fångsten snävas in.
+
 ### Vidarebefordran av behörighetssignaler
 
 OUL:s svar för `/tasks` och `/tasks/team` innehåller fältet `borttagna_pga_behorighet` — antal

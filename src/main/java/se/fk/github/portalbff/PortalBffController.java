@@ -44,10 +44,6 @@ public class PortalBffController
       }
    }
 
-   @Inject
-   @RestClient
-   OulClient oulClient;
-
    /**
     * Calls OUL and turns every failure that isn't an HTTP error answer from OUL into a
     * {@link ProcessingException}, so it is handled as "OUL unreachable" (502, PBFF-FR-04.2).
@@ -78,6 +74,16 @@ public class PortalBffController
       return result;
    }
 
+   private static Throwable rootCause(Throwable e)
+   {
+      Throwable cause = e;
+      while (cause.getCause() != null && cause.getCause() != cause)
+      {
+         cause = cause.getCause();
+      }
+      return cause;
+   }
+
    private static void callOul(Runnable call)
    {
       callOul(() -> {
@@ -85,6 +91,10 @@ public class PortalBffController
          return Boolean.TRUE;
       });
    }
+
+   @Inject
+   @RestClient
+   OulClient oulClient;
 
    private static final String STATUS_NY = "Ny";
 
@@ -305,7 +315,8 @@ public class PortalBffController
       {
          // Only the exception type: the message or stack trace may contain request details, and
          // the personnummer must never be logged (PBFF-NFR-02.2).
-         LOGGER.error("Failed to search individ tasks, OUL unreachable: {}", e.getClass().getSimpleName());
+         LOGGER.error("Failed to search individ tasks, OUL unreachable: {} (cause {})", e.getClass().getSimpleName(),
+               rootCause(e).getClass().getSimpleName());
          return Response.status(502).entity(Map.of("error", "Upstream unavailable")).build();
       }
       catch (Exception e)

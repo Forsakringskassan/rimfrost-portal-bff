@@ -34,7 +34,8 @@ class OulUnreachableTest
    private static final String PERSONNUMMER = "19900101-9999";
 
    private final List<String> logLines = new CopyOnWriteArrayList<>();
-   private final Logger controllerLogger = Logger.getLogger(PortalBffController.class.getName());
+   // Root logger, so a personnummer leaking from the REST client, Vert.x or fk-logging is caught too.
+   private final Logger rootLogger = Logger.getLogger("");
    private final Handler capture = new Handler()
    {
       @Override
@@ -71,13 +72,13 @@ class OulUnreachableTest
    {
       WireMockTestResource.getServer().resetAll();
       logLines.clear();
-      controllerLogger.addHandler(capture);
+      rootLogger.addHandler(capture);
    }
 
    @AfterEach
    void tearDown()
    {
-      controllerLogger.removeHandler(capture);
+      rootLogger.removeHandler(capture);
    }
 
    static Stream<ResponseDefinitionBuilder> brokenConnections()
@@ -88,7 +89,7 @@ class OulUnreachableTest
             aResponse().withFault(Fault.RANDOM_DATA_THEN_CLOSE),
             aResponse().withFault(Fault.MALFORMED_RESPONSE_CHUNK),
             // Longer than the 1 s read timeout in the test config.
-            aResponse().withFixedDelay(3000).withHeader("Content-Type", "application/json").withBody("{}"),
+            aResponse().withFixedDelay(1500).withHeader("Content-Type", "application/json").withBody("{}"),
             // An empty 200 is not a valid OUL answer either.
             aResponse().withStatus(200).withHeader("Content-Type", "application/json"));
    }
@@ -156,6 +157,35 @@ class OulUnreachableTest
             .contentType(ContentType.JSON)
             .when()
             .post("/tasks/uppgift-1/unassign")
+            .then()
+            .statusCode(502)
+            .body("error", equalTo("Upstream unavailable"));
+   }
+
+   @Test
+   void getTeamTasks_returns502_whenOulConnectionBreaks()
+   {
+      WireMockTestResource.getServer().stubFor(get(urlPathEqualTo("/uppgifter/team"))
+            .willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
+
+      given()
+            .when()
+            .get("/tasks/team")
+            .then()
+            .statusCode(502)
+            .body("error", equalTo("Upstream unavailable"));
+   }
+
+   @Test
+   void reassignTask_returns502_whenOulConnectionBreaks()
+   {
+      WireMockTestResource.getServer().stubFor(post(urlPathEqualTo("/uppgifter/uppgift-1/handlaggare"))
+            .willReturn(aResponse().withFault(Fault.EMPTY_RESPONSE)));
+
+      given()
+            .contentType(ContentType.JSON)
+            .when()
+            .post("/tasks/uppgift-1/reassign")
             .then()
             .statusCode(502)
             .body("error", equalTo("Upstream unavailable"));
