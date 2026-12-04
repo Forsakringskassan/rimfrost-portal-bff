@@ -2,6 +2,8 @@ package se.fk.github.portalbff.integration;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.eclipse.microprofile.context.ManagedExecutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import se.fk.github.portalbff.model.OperativUppgift;
@@ -12,10 +14,15 @@ import se.fk.rimfrost.framework.sid.exception.SidException;
 import se.fk.rimfrost.framework.sid.model.Idtyp;
 import se.fk.rimfrost.framework.sid.model.ImmutableIdtyp;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Decides whether a task concerns an individ with skyddad identitet (PBFF-FR-07). OUL doesn't send
@@ -34,19 +41,36 @@ public class SkyddadIdentitetChecker
    @Inject
    SidAdapter sidAdapter;
 
+   @Inject
+   ManagedExecutor executor;
+
+   // The adapters' HTTP clients have no timeouts, so a hanging service-handlaggning or
+   // service-sid would otherwise hang the task endpoints (PBFF-FR-07.3).
+   @ConfigProperty(name = "portal.sid.timeout", defaultValue = "PT2S")
+   Duration timeout;
+
    /**
-    * Sets {@code skyddadIdentitet} on each task. Tasks in the same handläggning share the answer,
-    * so each handläggning is looked up once per call.
+    * Sets {@code skyddadIdentitet} on each task. Each handläggning is looked up once, in parallel,
+    * and everything not answered within {@code portal.sid.timeout} is marked as SID.
     */
    public void markSkyddadIdentitet(List<OperativUppgift> uppgifter)
    {
-      Map<String, Boolean> perHandlaggning = new HashMap<>();
+      Map<String, CompletableFuture<Boolean>> perHandlaggning = new HashMap<>();
       for (OperativUppgift uppgift : uppgifter)
       {
          if (uppgift != null)
          {
-            uppgift.skyddadIdentitet = perHandlaggning.computeIfAbsent(String.valueOf(uppgift.handlaggningId),
-                  id -> isSkyddadIdentitet(uppgift));
+            perHandlaggning.computeIfAbsent(String.valueOf(uppgift.handlaggningId),
+                  id -> CompletableFuture.supplyAsync(() -> isSkyddadIdentitet(uppgift), executor));
+         }
+      }
+      long deadline = System.nanoTime() + timeout.toNanos();
+      for (OperativUppgift uppgift : uppgifter)
+      {
+         if (uppgift != null)
+         {
+            uppgift.skyddadIdentitet = await(perHandlaggning.get(String.valueOf(uppgift.handlaggningId)),
+                  deadline, uppgift);
          }
       }
    }
@@ -55,7 +79,31 @@ public class SkyddadIdentitetChecker
    {
       if (uppgift != null)
       {
-         uppgift.skyddadIdentitet = isSkyddadIdentitet(uppgift);
+         markSkyddadIdentitet(List.of(uppgift));
+      }
+   }
+
+   private boolean await(CompletableFuture<Boolean> result, long deadline, OperativUppgift uppgift)
+   {
+      try
+      {
+         return result.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+      }
+      catch (TimeoutException e)
+      {
+         LOGGER.warn("SID status for uppgiftId={} handlaggningId={} not ready within {}, marking it as SID",
+               uppgift.uppgiftId, uppgift.handlaggningId, timeout);
+         return true;
+      }
+      catch (InterruptedException e)
+      {
+         Thread.currentThread().interrupt();
+         return true;
+      }
+      catch (ExecutionException e)
+      {
+         // isSkyddadIdentitet catches its own errors; this is only a safety net.
+         return true;
       }
    }
 
@@ -65,6 +113,11 @@ public class SkyddadIdentitetChecker
     */
    private boolean isSkyddadIdentitet(OperativUppgift uppgift)
    {
+      if (uppgift.handlaggningId == null || uppgift.handlaggningId.isBlank())
+      {
+         LOGGER.warn("uppgiftId={} has no handlaggningId, marking it as SID", uppgift.uppgiftId);
+         return true;
+      }
       try
       {
          var handlaggning = handlaggningAdapter.readHandlaggning(UUID.fromString(uppgift.handlaggningId));

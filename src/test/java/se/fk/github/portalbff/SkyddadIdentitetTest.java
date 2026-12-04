@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.lessThan;
 
 // PBFF-FR-07: every task the BFF returns carries skyddadIdentitet. The individer come from the
 // handläggning (OUL doesn't send them) and are checked in service-sid.
@@ -127,8 +128,9 @@ class SkyddadIdentitetTest
       WireMockTestResource.getServer().verify(2, postRequestedFor(urlPathEqualTo(SID_PATH)));
    }
 
+   // "Any individ has SID" is decided by service-sid; the BFF must send all individer in one call.
    @Test
-   void getTasks_marksAsSid_whenAnyIndividInHandlaggningHasSid()
+   void getTasks_sendsAllIndividerOfTheHandlaggningInOneSidCall()
    {
       String blandad = "44444444-4444-4444-4444-444444444444";
       stubHandlaggning(blandad, VANLIGT_PNR, SID_PNR);
@@ -142,6 +144,10 @@ class SkyddadIdentitetTest
             .then()
             .statusCode(200)
             .body("operativa_uppgifter[0].skyddadIdentitet", equalTo(true));
+
+      WireMockTestResource.getServer().verify(1, postRequestedFor(urlPathEqualTo(SID_PATH))
+            .withRequestBody(matchingJsonPath("$.individer.length()",
+                  com.github.tomakehurst.wiremock.client.WireMock.equalTo("2"))));
    }
 
    @Test
@@ -263,5 +269,47 @@ class SkyddadIdentitetTest
             .statusCode(200)
             .body("operativa_uppgifter[0].skyddadIdentitet", equalTo(true))
             .body("operativa_uppgifter[1].skyddadIdentitet", equalTo(true));
+   }
+
+   @Test
+   void getTasks_marksTaskAsSid_whenHandlaggningIdIsMissing()
+   {
+      stubOul(get(urlPathEqualTo("/uppgifter/handlaggare")),
+            uppgiftList("{\"uppgift_id\": \"utan-id\", \"handlaggning_id\": null, \"status\": \"Ny\"}"));
+
+      given()
+            .contentType(ContentType.JSON)
+            .body("{\"typId\": \"type-1\", \"varde\": \"value-1\"}")
+            .when()
+            .post("/tasks")
+            .then()
+            .statusCode(200)
+            .body("operativa_uppgifter[0].skyddadIdentitet", equalTo(true));
+
+      WireMockTestResource.getServer().verify(0, getRequestedFor(urlPathMatching("/handlaggning/.*")));
+   }
+
+   // The adapters' clients have no timeouts: a hanging service must not hang the endpoint
+   // (portal.sid.timeout is 0.5 s in tests).
+   @Test
+   void getTasks_marksTaskAsSid_whenSidServiceHangs()
+   {
+      WireMockTestResource.getServer().stubFor(post(urlPathEqualTo(SID_PATH))
+            .atPriority(1)
+            .willReturn(aResponse()
+                  .withFixedDelay(3000)
+                  .withHeader("Content-Type", "application/json")
+                  .withBody("{\"sid\": false}")));
+      stubOul(get(urlPathEqualTo("/uppgifter/handlaggare")), uppgiftList(uppgift("vanlig", H_VANLIG)));
+
+      given()
+            .contentType(ContentType.JSON)
+            .body("{\"typId\": \"type-1\", \"varde\": \"value-1\"}")
+            .when()
+            .post("/tasks")
+            .then()
+            .statusCode(200)
+            .time(lessThan(2500L))
+            .body("operativa_uppgifter[0].skyddadIdentitet", equalTo(true));
    }
 }

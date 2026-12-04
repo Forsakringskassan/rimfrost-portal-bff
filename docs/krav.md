@@ -103,7 +103,8 @@ Portal BFF är backend-för-frontend för handläggarportalen. Den ger portalens
 - **PBFF-FR-07.2** En uppgift vars handläggning saknar individer ska få `skyddadIdentitet: false`
   utan anrop till service-sid.
 - **PBFF-FR-07.3** Om service-sid inte svarar, eller svarar med fel, ska uppgiften få
-  `skyddadIdentitet: true` (säkra sidan). Detsamma gäller om handläggningen inte går att läsa. Felet loggas med uppgifts-id och feltyp, utan
+  `skyddadIdentitet: true` (säkra sidan). Detsamma gäller om handläggningen inte går att läsa, om uppgiften saknar
+  handläggnings-id och om svaret dröjer längre än en konfigurerbar tidsgräns (standard 2 s). Felet loggas med uppgifts-id och feltyp, utan
   personnummer (PBFF-NFR-02.2).
 - **PBFF-FR-07.4** Bas-URL:erna till service-sid och service-handlaggning ska vara konfigurerbara.
 

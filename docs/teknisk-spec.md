@@ -92,9 +92,11 @@ Ingen. Tjänsten har ingen meddelandeintegration.
 Uppgifter i samma svar har fältet `skyddadIdentitet` (alltid med, `true`/`false`). OUL fyller inte
 uppgiftens `individer`, så BFF:n läser handläggningen (`GET /handlaggning/{handlaggningId}`) och
 frågar service-sid (`POST /sid/status`) med yrkandets individer — samma väg som OUL:s egen SID-koll.
-Varje handläggning slås upp en gång per svar. En handläggning utan individer ger `false` utan
-SID-anrop. Om handläggningen eller service-sid inte går att nå, eller svarar med fel, blir värdet
-`true` (säkra sidan) och en varning loggas med uppgifts-id, handläggnings-id och feltyp, aldrig
+Varje handläggning slås upp en gång per svar, parallellt, och uppslagen
+får tillsammans ta högst `portal.sid.timeout` — adaptrarnas HTTP-klienter saknar egna tidsgränser. En handläggning utan individer ger `false` utan
+SID-anrop. Om handläggningen eller service-sid inte går att nå, svarar med fel eller inte hinner
+svara, eller om uppgiften saknar handläggnings-id, blir värdet `true` (säkra sidan). Det gäller även
+om service-handlaggning skickar `individYrkandeRoller: null` (bryter mot kontraktet, tolkas som okänt) och en varning loggas med uppgifts-id, handläggnings-id och feltyp, aldrig
 personnummer. Fältet styr bara
 portalens SID-markering — vilka uppgifter handläggaren får se och tilldelas avgör fortfarande OUL.
 
@@ -107,6 +109,7 @@ portalens SID-markering — vilka uppgifter handläggaren får se och tilldelas 
 | `portal.mock.handlaggare` (`PORTAL_MOCK_HANDLAGGARE`) | Aktiverar mockad handläggarlista | `false` |
 | `portal.oul.personnummer-typ-id` (`PORTAL_PERSONNUMMER_TYP_ID`) | `id_typ` för personnummer i OUL:s individsökning | `c5f2e2b4-9143-4160-8f4b-30c172f0ac05` |
 | `handlaggning.api.base-url` (`HANDLAGGNING_API_BASE_URL`) | Bas-URL till service-handlaggning | `http://localhost:8902`, i prod-profilen `http://rimfrost-k8s-handlaggning:8080` |
+| `portal.sid.timeout` (`PORTAL_SID_TIMEOUT`) | Max väntetid för SID-uppslagen per svar | `PT2S` |
 | `sid.api.base-url` (`SID_API_BASE_URL`) | Bas-URL till service-sid | `http://localhost:8892`, i prod-profilen `http://rimfrost-k8s-sid:8080` |
 
 ## Liveness
