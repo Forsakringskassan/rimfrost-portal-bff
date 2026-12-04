@@ -31,6 +31,8 @@ To run the full build locally (mirrors CI, skips Docker):
 | `BE_OUL_URL` | `http://localhost:8889` | Base URL for the OUL backend |
 | `PORTAL_REMOTES_CONFIG_PATH` | _(classpath)_ | Path to a `remotes.json` override (e.g. a mounted ConfigMap in Kubernetes). Falls back to the bundled `src/main/resources/remotes.json`. |
 | `PORTAL_PERSONNUMMER_TYP_ID` | `c5f2e2b4-9143-4160-8f4b-30c172f0ac05` | `id_typ` used for personnummer when searching tasks in OUL (`POST /tasks/search`). |
+| `HANDLAGGNING_API_BASE_URL` | `http://localhost:8902` (prod profile: `http://rimfrost-k8s-handlaggning:8080`) | Base URL for service-handlaggning, read to find a task's individer for the SID check. |
+| `SID_API_BASE_URL` | `http://localhost:8892` (prod profile: `http://rimfrost-k8s-sid:8080`) | Base URL for service-sid, asked whether a task's individer have skyddad identitet. |
 | `PORTAL_MOCK_HANDLAGGARE` | `true` | Enables the mock `GET /handlaggare` response. Set to `false` in environments where real handläggare data is available. |
 
 ## Packaging and running the application
@@ -101,5 +103,7 @@ If you want to learn more about building native executables, please consult <htt
 | `POST` | `/tasks/getNext` | Assigns the next available task to a handläggare via OUL and returns the transformed result. |
 
 All task responses carry the optional `aktivitetId` and `processvyUrl` when OUL has them; the fields are left out otherwise.
+
+All task responses also carry `skyddadIdentitet` (`true`/`false`), looked up via the task's handläggning (for its individer) and service-sid. If either can't answer, the task is marked `true` (the safe side).
 
 Health: <http://localhost:9001/q/health>

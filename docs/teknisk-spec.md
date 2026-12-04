@@ -3,7 +3,9 @@
 ## Översikt
 
 Synkron REST BFF utan egen datalagring och utan meddelandeintegration. Enda uppströmsberoende
-är OUL, nått via ett REST-klientbibliotek. Ingen Kafka, ingen databas.
+är OUL, nått via ett REST-klientbibliotek. För att markera uppgifter med skyddad identitet läses
+handläggningen via `rimfrost-framework-handlaggning-adapter` och service-sid anropas via
+`rimfrost-framework-sid-adapter`. Ingen Kafka, ingen databas.
 
 ## Komponentstruktur
 
@@ -11,6 +13,7 @@ Synkron REST BFF utan egen datalagring och utan meddelandeintegration. Enda upps
 src/main/java/se/fk/github/portalbff
 ├── PortalBffController      # REST-ändpunkter mot portalens värdapplikation
 ├── OulClient                # REST-klient mot OUL
+├── SkyddadIdentitetChecker  # Sätter skyddadIdentitet per uppgift (handläggning -> individer -> service-sid)
 ├── UppgiftMapper            # Snake_case (OUL) -> camelCase (frontend) + null-normalisering
 ├── OulHealthCheck            # Egen readiness-koll mot OUL
 └── model/                   # DTO:er (Raw*-varianter = OUL:s form, övriga = frontend-form)
@@ -84,6 +87,17 @@ det inte lästes någonstans (Jackson ignorerar tyst fältet om en klient ändå
 
 Ingen. Tjänsten har ingen meddelandeintegration.
 
+### Skyddad identitet (SID)
+
+Uppgifter i samma svar har fältet `skyddadIdentitet` (alltid med, `true`/`false`). OUL fyller inte
+uppgiftens `individer`, så BFF:n läser handläggningen (`GET /handlaggning/{handlaggningId}`) och
+frågar service-sid (`POST /sid/status`) med yrkandets individer — samma väg som OUL:s egen SID-koll.
+Varje handläggning slås upp en gång per svar. En handläggning utan individer ger `false` utan
+SID-anrop. Om handläggningen eller service-sid inte går att nå, eller svarar med fel, blir värdet
+`true` (säkra sidan) och en varning loggas med uppgifts-id, handläggnings-id och feltyp, aldrig
+personnummer. Fältet styr bara
+portalens SID-markering — vilka uppgifter handläggaren får se och tilldelas avgör fortfarande OUL.
+
 ## Konfiguration
 
 | Egenskap | Beskrivning | Standardvärde |
@@ -92,6 +106,8 @@ Ingen. Tjänsten har ingen meddelandeintegration.
 | `portal.remotes.config.path` (`PORTAL_REMOTES_CONFIG_PATH`) | Extern override för modulfederationsregistret | Medföljande standardregister |
 | `portal.mock.handlaggare` (`PORTAL_MOCK_HANDLAGGARE`) | Aktiverar mockad handläggarlista | `false` |
 | `portal.oul.personnummer-typ-id` (`PORTAL_PERSONNUMMER_TYP_ID`) | `id_typ` för personnummer i OUL:s individsökning | `c5f2e2b4-9143-4160-8f4b-30c172f0ac05` |
+| `handlaggning.api.base-url` (`HANDLAGGNING_API_BASE_URL`) | Bas-URL till service-handlaggning | `http://localhost:8902`, i prod-profilen `http://rimfrost-k8s-handlaggning:8080` |
+| `sid.api.base-url` (`SID_API_BASE_URL`) | Bas-URL till service-sid | `http://localhost:8892`, i prod-profilen `http://rimfrost-k8s-sid:8080` |
 
 ## Liveness
 
