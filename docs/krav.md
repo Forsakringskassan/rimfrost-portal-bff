@@ -58,6 +58,10 @@ Portal BFF är backend-för-frontend för handläggarportalen. Den ger portalens
   till anropande klient tillsammans med diagnostisk information om felet.
 - **PBFF-FR-04.2** Om OUL inte går att nå (nätverksfel) ska BFF:n särskilja detta från ett
   OUL-svarat fel och returnera en statuskod som tydligt anger att uppströmstjänsten är otillgänglig.
+- **PBFF-FR-04.4** Alla fel i anropet mot OUL som inte är ett HTTP-svar från OUL ska räknas som att
+  OUL inte går att nå (PBFF-FR-04.2) och ge 502 `{"error": "Upstream unavailable"}`. Det gäller
+  oavsett hur felet kommer: nekad anslutning, DNS-fel, bruten anslutning, tidsgräns, tomt svar
+  eller ett undantag från klientens filter (t.ex. `NullPointerException`).
 - **PBFF-FR-04.3** Oväntade fel som inte kan hänföras till OUL-integrationen ska resultera i ett
   generellt felsvar utan att exponera intern feldetalj till klienten.
 
