@@ -23,4 +23,6 @@ public class OperativUppgift
    public String aktivitetId;
    @JsonInclude(JsonInclude.Include.NON_NULL)
    public String processvyUrl;
+   // Set by the BFF from service-sid, not from OUL (PBFF-FR-07.1)
+   public boolean skyddadIdentitet;
 }
