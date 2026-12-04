@@ -55,9 +55,11 @@ class SkyddadIdentitetTest
          {
             roller.append(',');
          }
-         roller.append("""
-               {"individ": {"typId": "%s", "varde": "%s"}, "yrkandeRollId": "SOKANDE"}
-               """.formatted(TYP_ID, p));
+         roller.append(
+               """
+                     {"id": "%s", "individ": {"typId": "%s", "varde": "%s"}, "yrkandeRollId": "SOKANDE", "avserYrkande": "81234d56-7890-4abc-1234-56789abcdef0"}
+                     """
+                     .formatted(java.util.UUID.randomUUID(), TYP_ID, p));
       }
       stubOul(get(urlPathEqualTo("/handlaggning/" + handlaggningId)), """
             {
@@ -67,15 +69,17 @@ class SkyddadIdentitetTest
                 "yrkande": {
                   "id": "81234d56-7890-4abc-1234-56789abcdef0",
                   "version": 1,
-                  "erbjudandeId": "f35c574d-e2a3-42ac-9ccb-835a24e692fe",
+                  "ingangtypId": "f35c574d-e2a3-42ac-9ccb-835a24e692fe",
                   "yrkandedatum": "2026-01-22T13:30:11.155427+01:00",
-                  "yrkandestatus": "YRKAT",
+                  "yrkandestatus": "e27da561-a8db-4513-8272-ef652b097b16",
                   "yrkandeFrom": "2025-01-10T16:15:50Z",
                   "yrkandeTom": "2025-01-10T16:15:50Z",
-                  "avsikt": "NY",
-                  "individYrkandeRoller": [%s],
-                  "produceradeResultat": []
+                  "avsikt": "e75cf13e-6164-488f-b4c6-f7d1e12c0a57",
+                  "rollerIYrkande": [%s],
+                  "sakfragorStallningstaganden": [],
+                  "beslut": []
                 },
+                "handlaggningIdTyp": "e7f3c5a2-1234-4abc-9876-56789abcdef0",
                 "handlaggningspecifikationId": "71234567-89ab-4cde-9012-3456789abcde",
                 "skapadTS": "2026-01-22T13:31:00.874268300+01:00",
                 "avslutadTS": null

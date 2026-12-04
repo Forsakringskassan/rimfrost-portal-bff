@@ -121,7 +121,7 @@ public class SkyddadIdentitetChecker
       try
       {
          var handlaggning = handlaggningAdapter.readHandlaggning(UUID.fromString(uppgift.handlaggningId));
-         List<Idtyp> individer = handlaggning.yrkande().individYrkandeRoller().stream()
+         List<Idtyp> individer = handlaggning.yrkande().rollerIYrkande().stream()
                .map(roll -> (Idtyp) ImmutableIdtyp.builder()
                      .typId(roll.individ().typId())
                      .varde(roll.individ().varde())
