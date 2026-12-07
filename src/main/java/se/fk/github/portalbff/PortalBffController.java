@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import se.fk.github.portalbff.integration.OulClient;
+import se.fk.github.portalbff.integration.SkyddadIdentitetChecker;
 import se.fk.github.portalbff.model.*;
 
 import java.io.IOException;
@@ -95,6 +96,9 @@ public class PortalBffController
    @Inject
    @RestClient
    OulClient oulClient;
+
+   @Inject
+   SkyddadIdentitetChecker skyddadIdentitetChecker;
 
    private static final String STATUS_NY = "Ny";
 
@@ -203,6 +207,7 @@ public class PortalBffController
          List<OperativUppgift> transformed = raw.operativaUppgifter == null
                ? List.of()
                : raw.operativaUppgifter.stream().map(UppgiftMapper::transform).toList();
+         skyddadIdentitetChecker.markSkyddadIdentitet(transformed);
 
          TasksResponse result = new TasksResponse();
          result.operativaUppgifter = transformed;
@@ -243,6 +248,7 @@ public class PortalBffController
          List<OperativUppgift> transformed = raw.operativaUppgifter == null
                ? List.of()
                : raw.operativaUppgifter.stream().map(UppgiftMapper::transform).toList();
+         skyddadIdentitetChecker.markSkyddadIdentitet(transformed);
 
          TasksResponse result = new TasksResponse();
          result.operativaUppgifter = transformed;
@@ -293,6 +299,7 @@ public class PortalBffController
                      .filter(u -> STATUS_NY.equals(u.status))
                      .map(UppgiftMapper::transform)
                      .toList();
+         skyddadIdentitetChecker.markSkyddadIdentitet(transformed);
 
          TasksResponse result = new TasksResponse();
          result.operativaUppgifter = transformed;
@@ -339,6 +346,7 @@ public class PortalBffController
          OperativUppgift transformed = raw.operativUppgift != null
                ? UppgiftMapper.transform(raw.operativUppgift)
                : null;
+         skyddadIdentitetChecker.markSkyddadIdentitet(transformed);
 
          GetNextResponse result = new GetNextResponse();
          result.uppgift = transformed;
@@ -416,6 +424,7 @@ public class PortalBffController
          OperativUppgift transformed = raw.operativUppgift != null
                ? UppgiftMapper.transform(raw.operativUppgift)
                : null;
+         skyddadIdentitetChecker.markSkyddadIdentitet(transformed);
 
          GetNextResponse result = new GetNextResponse();
          result.uppgift = transformed;
