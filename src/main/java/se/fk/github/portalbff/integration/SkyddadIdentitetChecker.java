@@ -49,6 +49,10 @@ public class SkyddadIdentitetChecker
    @ConfigProperty(name = "portal.sid.timeout", defaultValue = "PT2S")
    Duration timeout;
 
+   // Since handlaggning-adapter 2.0.0 the caller passes the base URL on each call.
+   @ConfigProperty(name = "handlaggning.api.base-url")
+   String handlaggningBaseUrl;
+
    /**
     * Sets {@code skyddadIdentitet} on each task. Each handläggning is looked up once, in parallel,
     * and everything not answered within {@code portal.sid.timeout} is marked as SID.
@@ -120,7 +124,7 @@ public class SkyddadIdentitetChecker
       }
       try
       {
-         var handlaggning = handlaggningAdapter.readHandlaggning(UUID.fromString(uppgift.handlaggningId));
+         var handlaggning = handlaggningAdapter.readHandlaggning(handlaggningBaseUrl, UUID.fromString(uppgift.handlaggningId));
          List<Idtyp> individer = handlaggning.yrkande().rollerIYrkande().stream()
                .map(roll -> (Idtyp) ImmutableIdtyp.builder()
                      .typId(roll.individ().typId())
