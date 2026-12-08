@@ -67,6 +67,21 @@ på `statuses`, men BFF:n filtrerar igen som skydd. OUL:s `yrkande_roll` skickas
 SID-filtreringen sker i OUL. Fel från OUL: 400 och 403 vidarebefordras, 5xx vidarebefordras,
 övriga statuskoder (t.ex. 404) blir 502.
 
+### OUL går inte att nå
+
+Alla OUL-anrop går via `callOul` i `PortalBffController`. Allt som inte är ett HTTP-svar från OUL
+blir en `ProcessingException` och ger 502 `{"error": "Upstream unavailable"}` (PBFF-FR-04.4).
+Bakgrund (FKPOC-1567): när anslutningen bryts utan svar (reset, tomt svar, read timeout) kastar
+fk-loggings `LoggingContextClientResponseFilter` en `NullPointerException`, eftersom svarets headers
+saknas. REST-klienten kastar den vidare utan att packa in den i `ProcessingException`, så den gav
+tidigare 500. Ett tomt 200-svar från OUL räknas också som onåbart.
+
+Avvägning: `callOul` gör om alla `RuntimeException` från själva klientanropet till 502, även fel i
+BFF:ens egen klientstack (t.ex. trasig klientkonfiguration). Det är medvetet, eftersom felen från en
+bruten anslutning inte har en egen typ. Bygg-/konfigurationsfel syns ändå i loggen, där sökningen
+loggar rotorsakens klassnamn och övriga ändpunkter hela undantaget. När fk-logging null-säkrar
+`LoggingContextClientResponseFilter` kan fångsten snävas in.
+
 ### Vidarebefordran av behörighetssignaler
 
 OUL:s svar för `/tasks` och `/tasks/team` innehåller fältet `borttagna_pga_behorighet` — antal
