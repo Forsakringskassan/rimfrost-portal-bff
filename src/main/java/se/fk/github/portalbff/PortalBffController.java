@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import se.fk.github.portalbff.integration.OulClient;
+import se.fk.github.portalbff.integration.SkyddadIdentitetChecker;
 import se.fk.github.portalbff.model.*;
 
 import java.io.IOException;
@@ -20,6 +21,7 @@ import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 @Path("")
 @Produces(MediaType.APPLICATION_JSON)
@@ -43,9 +45,60 @@ public class PortalBffController
       }
    }
 
+   /**
+    * Calls OUL and turns every failure that isn't an HTTP error answer from OUL into a
+    * {@link ProcessingException}, so it is handled as "OUL unreachable" (502, PBFF-FR-04.2).
+    * A broken connection doesn't always surface as ProcessingException: fk-logging's
+    * LoggingContextClientResponseFilter throws NullPointerException when there is no response
+    * (reset, empty answer, read timeout), and the client rethrows it unwrapped. An empty body
+    * is treated the same way, since it isn't a valid OUL answer.
+    */
+   private static <T> T callOul(Supplier<T> call)
+   {
+      T result;
+      try
+      {
+         result = call.get();
+      }
+      catch (WebApplicationException | ProcessingException e)
+      {
+         throw e;
+      }
+      catch (RuntimeException e)
+      {
+         throw new ProcessingException("OUL call failed: " + e.getClass().getSimpleName(), e);
+      }
+      if (result == null)
+      {
+         throw new ProcessingException("OUL returned an empty response");
+      }
+      return result;
+   }
+
+   private static Throwable rootCause(Throwable e)
+   {
+      Throwable cause = e;
+      while (cause.getCause() != null && cause.getCause() != cause)
+      {
+         cause = cause.getCause();
+      }
+      return cause;
+   }
+
+   private static void callOul(Runnable call)
+   {
+      callOul(() -> {
+         call.run();
+         return Boolean.TRUE;
+      });
+   }
+
    @Inject
    @RestClient
    OulClient oulClient;
+
+   @Inject
+   SkyddadIdentitetChecker skyddadIdentitetChecker;
 
    private static final String STATUS_NY = "Ny";
 
@@ -150,10 +203,11 @@ public class PortalBffController
       MDC.put("clientTypId", body.typId);
       try
       {
-         RawTaskBackendResponse raw = oulClient.getTasks(authorization);
+         RawTaskBackendResponse raw = callOul(() -> oulClient.getTasks(authorization));
          List<OperativUppgift> transformed = raw.operativaUppgifter == null
                ? List.of()
                : raw.operativaUppgifter.stream().map(UppgiftMapper::transform).toList();
+         skyddadIdentitetChecker.markSkyddadIdentitet(transformed);
 
          TasksResponse result = new TasksResponse();
          result.operativaUppgifter = transformed;
@@ -190,10 +244,11 @@ public class PortalBffController
    {
       try
       {
-         RawTaskBackendResponse raw = oulClient.getTeamTasks(authorization);
+         RawTaskBackendResponse raw = callOul(() -> oulClient.getTeamTasks(authorization));
          List<OperativUppgift> transformed = raw.operativaUppgifter == null
                ? List.of()
                : raw.operativaUppgifter.stream().map(UppgiftMapper::transform).toList();
+         skyddadIdentitetChecker.markSkyddadIdentitet(transformed);
 
          TasksResponse result = new TasksResponse();
          result.operativaUppgifter = transformed;
@@ -233,9 +288,8 @@ public class PortalBffController
       }
       try
       {
-         RawTaskBackendResponse raw = oulClient.searchIndividTasks(
-               new IndividSearchBackendRequest(personnummerTypId, personnummer.get(), List.of(STATUS_NY)),
-               authorization);
+         var request = new IndividSearchBackendRequest(personnummerTypId, personnummer.get(), List.of(STATUS_NY));
+         RawTaskBackendResponse raw = callOul(() -> oulClient.searchIndividTasks(request, authorization));
          // OUL decides what the handläggare may see (incl. SID) and filters on status Ny. The filter
          // below is kept as a safeguard, so only Ny tasks are returned even if OUL returns more
          // (PBFF-FR-05.4).
@@ -245,6 +299,7 @@ public class PortalBffController
                      .filter(u -> STATUS_NY.equals(u.status))
                      .map(UppgiftMapper::transform)
                      .toList();
+         skyddadIdentitetChecker.markSkyddadIdentitet(transformed);
 
          TasksResponse result = new TasksResponse();
          result.operativaUppgifter = transformed;
@@ -267,7 +322,8 @@ public class PortalBffController
       {
          // Only the exception type: the message or stack trace may contain request details, and
          // the personnummer must never be logged (PBFF-NFR-02.2).
-         LOGGER.error("Failed to search individ tasks, OUL unreachable: {}", e.getClass().getSimpleName());
+         LOGGER.error("Failed to search individ tasks, OUL unreachable: {} (cause {})", e.getClass().getSimpleName(),
+               rootCause(e).getClass().getSimpleName());
          return Response.status(502).entity(Map.of("error", "Upstream unavailable")).build();
       }
       catch (Exception e)
@@ -286,10 +342,11 @@ public class PortalBffController
       MDC.put("uppgiftId", uppgiftId);
       try
       {
-         RawGetNextBackendResponse raw = oulClient.reassignTask(uppgiftId, authorization);
+         RawGetNextBackendResponse raw = callOul(() -> oulClient.reassignTask(uppgiftId, authorization));
          OperativUppgift transformed = raw.operativUppgift != null
                ? UppgiftMapper.transform(raw.operativUppgift)
                : null;
+         skyddadIdentitetChecker.markSkyddadIdentitet(transformed);
 
          GetNextResponse result = new GetNextResponse();
          result.uppgift = transformed;
@@ -328,7 +385,7 @@ public class PortalBffController
       MDC.put("uppgiftId", uppgiftId);
       try
       {
-         oulClient.unassignTask(uppgiftId, authorization);
+         callOul(() -> oulClient.unassignTask(uppgiftId, authorization));
          return Response.noContent().build();
       }
       catch (WebApplicationException e)
@@ -363,10 +420,11 @@ public class PortalBffController
       MDC.put("clientTypId", body.typId);
       try
       {
-         RawGetNextBackendResponse raw = oulClient.assignTask(authorization);
+         RawGetNextBackendResponse raw = callOul(() -> oulClient.assignTask(authorization));
          OperativUppgift transformed = raw.operativUppgift != null
                ? UppgiftMapper.transform(raw.operativUppgift)
                : null;
+         skyddadIdentitetChecker.markSkyddadIdentitet(transformed);
 
          GetNextResponse result = new GetNextResponse();
          result.uppgift = transformed;

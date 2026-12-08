@@ -23,4 +23,7 @@ public class OperativUppgift
    public String aktivitetId;
    @JsonInclude(JsonInclude.Include.NON_NULL)
    public String processvyUrl;
+   // Set by the BFF from service-sid, not from OUL (PBFF-FR-07.1). Defaults to true so a task
+   // that is never checked is marked rather than silently unmarked.
+   public boolean skyddadIdentitet = true;
 }

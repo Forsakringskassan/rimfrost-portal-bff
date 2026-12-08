@@ -58,6 +58,10 @@ Portal BFF är backend-för-frontend för handläggarportalen. Den ger portalens
   till anropande klient tillsammans med diagnostisk information om felet.
 - **PBFF-FR-04.2** Om OUL inte går att nå (nätverksfel) ska BFF:n särskilja detta från ett
   OUL-svarat fel och returnera en statuskod som tydligt anger att uppströmstjänsten är otillgänglig.
+- **PBFF-FR-04.4** Alla fel i anropet mot OUL som inte är ett HTTP-svar från OUL ska räknas som att
+  OUL inte går att nå (PBFF-FR-04.2) och ge 502 `{"error": "Upstream unavailable"}`. Det gäller
+  oavsett hur felet kommer: nekad anslutning, DNS-fel, bruten anslutning, tidsgräns, tomt svar
+  eller ett undantag från klientens filter (t.ex. `NullPointerException`).
 - **PBFF-FR-04.3** Oväntade fel som inte kan hänföras till OUL-integrationen ska resultera i ett
   generellt felsvar utan att exponera intern feldetalj till klienten.
 
@@ -93,6 +97,21 @@ Portal BFF är backend-för-frontend för handläggarportalen. Den ger portalens
   mikrofrontends på samma sätt som regel-mikrofrontends, med nyckeln från sista delen av
   `processvy_url` (t.ex. `vah` och `vab`).
 
+### PBFF-FR-07 — Skyddad identitet (SID)
+
+- **PBFF-FR-07.1** Varje uppgift i svaren från `/tasks`, `/tasks/team`, `/tasks/search`,
+  `/tasks/getNext` och `/tasks/{uppgiftId}/reassign` ska ha fältet `skyddadIdentitet`: `true` om
+  någon av individerna i uppgiftens handläggning har skyddad identitet enligt service-sid, annars
+  `false`. Individerna läses från handläggningen i service-handlaggning, eftersom OUL inte skickar
+  dem. Fältet styr portalens röda SID-markering.
+- **PBFF-FR-07.2** En uppgift vars handläggning saknar individer ska få `skyddadIdentitet: false`
+  utan anrop till service-sid.
+- **PBFF-FR-07.3** Om service-sid inte svarar, eller svarar med fel, ska uppgiften få
+  `skyddadIdentitet: true` (säkra sidan). Detsamma gäller om handläggningen inte går att läsa, om uppgiften saknar
+  handläggnings-id och om svaret dröjer längre än en konfigurerbar tidsgräns (standard 2 s). Felet loggas med uppgifts-id och feltyp, utan
+  personnummer (PBFF-NFR-02.2).
+- **PBFF-FR-07.4** Bas-URL:erna till service-sid och service-handlaggning ska vara konfigurerbara.
+
 ---
 
 ## Icke-funktionella krav
@@ -122,7 +141,9 @@ Portal BFF är backend-för-frontend för handläggarportalen. Den ger portalens
 
 ## Integration med OUL
 
-Portal BFF är en ren synkron REST-till-REST-integration mot OUL. Den lagrar inget tillstånd
+Portal BFF är en ren synkron REST-till-REST-integration mot OUL. För SID-markeringen (PBFF-FR-07) läser
+den även handläggningen i service-handlaggning och frågar service-sid, via
+`rimfrost-framework-handlaggning-adapter` och `rimfrost-framework-sid-adapter`. Den lagrar inget tillstånd
 själv — all uppgifts- och tilldelningsdata ägs och persisteras av OUL. BFF:ns ansvar är
 begränsat till formatöversättning, felhanteringskonsekvens och att förmedla anropande
 handläggares identitet vidare.
