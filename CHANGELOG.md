@@ -2,6 +2,36 @@
 
 Changelog of rimfrost-portal-bff.
 
+## 2.3.2 (2026-12-08)
+
+### Bug Fixes
+
+-  skicka handläggningstjänstens bas-URL i anropet, som handläggningsadaptern 2.0.0 kräver (FKPOC-1566) ([dcd54](https://github.com/Forsakringskassan/rimfrost-portal-bff/commit/dcd54a3330bfe22) LisaWedin_Ductus)  
+-  uppgradera handläggningsadaptern till 1.2.9 så att SID-uppslaget fungerar mot service-handlaggning 1.3.5 (FKPOC-1566) ([05e7c](https://github.com/Forsakringskassan/rimfrost-portal-bff/commit/05e7cbd5af1ba1b) LisaWedin_Ductus)  
+-  address review comments (FKPOC-1567) ([2ce30](https://github.com/Forsakringskassan/rimfrost-portal-bff/commit/2ce30bf38bffc1a) LisaWedin_Ductus)  
+-  answer 502 when OUL connection breaks instead of NullPointerException (FKPOC-1567) ([a41d6](https://github.com/Forsakringskassan/rimfrost-portal-bff/commit/a41d6ba996df390) LisaWedin_Ductus)  
+-  address review comments (FKPOC-1566) ([b8582](https://github.com/Forsakringskassan/rimfrost-portal-bff/commit/b85827dc217b77e) LisaWedin_Ductus)  
+-  send skyddadIdentitet per task from handlaggning and service-sid (FKPOC-1566) ([8d609](https://github.com/Forsakringskassan/rimfrost-portal-bff/commit/8d609698df1a3d6) LisaWedin_Ductus)  
+
+### Dependency updates
+
+- update forsakringskassan/.github digest to 1c8b290 ([7240c](https://github.com/Forsakringskassan/rimfrost-portal-bff/commit/7240cd978ee5d4b) renovate[bot])  
+### Other changes
+
+**Update pom.xml**
+
+* Co-authored-by: Ulf Slunga &lt;98820233+UlfSlunga-Sinetiq@users.noreply.github.com&gt; 
+
+[daaaa](https://github.com/Forsakringskassan/rimfrost-portal-bff/commit/daaaa402d79e0de) LisaWedin-Ductus *2026-12-07 14:12:32*
+
+**Merge branch 'fix/FKPOC-1566-skyddad-identitet' into fix/FKPOC-1567-sok-502-oul-onabar**
+
+* # Conflicts: 
+* #	src/test/resources/application.properties 
+
+[abab1](https://github.com/Forsakringskassan/rimfrost-portal-bff/commit/abab1ae570359d8) LisaWedin_Ductus *2026-12-07 13:30:48*
+
+
 ## 2.3.1 (2026-11-19)
 
 ### Bug Fixes
