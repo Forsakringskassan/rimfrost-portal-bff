@@ -102,9 +102,9 @@ public class PortalBffController
 
    private static final String STATUS_NY = "Ny";
 
-   // typId for personnummer in OUL's individ search (individ.typId in the body). Read from config, never hardcoded: it is an
-   // FK-internal reference data id that may not be known up front, and other identity types may
-   // be added (PBFF-FR-05.7).
+   // typId for personnummer in OUL's individ search (individ.typId in the body). Read from config,
+   // never hardcoded: it is an FK-internal reference data id that may not be known up front, and
+   // other identity types may be added (PBFF-FR-05.7).
    @ConfigProperty(name = "portal.oul.personnummer-typ-id")
    String personnummerTypId;
 
