@@ -30,7 +30,7 @@ To run the full build locally (mirrors CI, skips Docker):
 |---|---|---|
 | `BE_OUL_URL` | `http://localhost:8889` | Base URL for the OUL backend |
 | `PORTAL_REMOTES_CONFIG_PATH` | _(classpath)_ | Path to a `remotes.json` override (e.g. a mounted ConfigMap in Kubernetes). Falls back to the bundled `src/main/resources/remotes.json`. |
-| `PORTAL_PERSONNUMMER_TYP_ID` | `c5f2e2b4-9143-4160-8f4b-30c172f0ac05` | `id_typ` used for personnummer when searching tasks in OUL (`POST /tasks/search`). |
+| `PORTAL_PERSONNUMMER_TYP_ID` | `c5f2e2b4-9143-4160-8f4b-30c172f0ac05` | `typId` (`individ.typId`) used for personnummer when searching tasks in OUL (`POST /tasks/search`). |
 | `HANDLAGGNING_API_BASE_URL` | `http://localhost:8902` (prod profile: `http://rimfrost-k8s-handlaggning:8080`) | Base URL for service-handlaggning, read to find a task's individer for the SID check. |
 | `SID_API_BASE_URL` | `http://localhost:8892` (prod profile: `http://rimfrost-k8s-sid:8080`) | Base URL for service-sid, asked whether a task's individer have skyddad identitet. |
 | `PORTAL_SID_TIMEOUT` | `PT2S` | Max wait for the SID lookups per response; tasks not answered in time are marked as SID. |

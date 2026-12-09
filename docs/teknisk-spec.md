@@ -53,12 +53,13 @@ och ska stämmas av mot den.
 Body: `{ "personnummer": "ÅÅÅÅMMDD-NNNN" }` (bindestreck valfritt). Personnumret ligger i bodyn
 för att inte hamna i URL:er och åtkomstloggar, och loggas inte av BFF:n — inte heller OUL:s
 felbody, som kan innehålla det. BFF:n normaliserar till `ÅÅÅÅMMDD-NNNN` och anropar OUL
-`POST /uppgifter/individ/unassignable` (oul-openapi 2.4.1) med bodyn
-`{ "id_typ": ..., "id_varde": "ÅÅÅÅMMDD-NNNN", "statuses": ["Ny"] }`, där `id_typ` kommer från
-`portal.oul.personnummer-typ-id`. Personnumret ligger alltså i bodyn även mot OUL. Annat format
+`POST /uppgifter/individ/unassignable` (oul-openapi 3.0.0) med bodyn
+`{ "individ": { "typId": ..., "varde": "ÅÅÅÅMMDD-NNNN" }, "statuses": ["Ny"] }`, där `typId` kommer
+från `portal.oul.personnummer-typ-id`. `individ` följer komponenten `Idtyp { typId, varde }` i
+OUL:s kontrakt. Personnumret ligger alltså i bodyn även mot OUL. Annat format
 ger 400 utan anrop till OUL.
 
-`id_typ` är ett FK-internt referensdata-id som inte nödvändigtvis är känt i förväg, och fler
+`typId` är ett FK-internt referensdata-id som inte nödvändigtvis är känt i förväg, och fler
 identitetstyper kan tillkomma. Därför är värdet konfigurerbart och inte hårdkodat.
 
 Svaret har samma form som `/tasks`, filtrerat till uppgifter med status `Ny`. OUL filtrerar redan
@@ -122,7 +123,7 @@ portalens SID-markering — vilka uppgifter handläggaren får se och tilldelas 
 | `quarkus.rest-client.oul.url` (`BE_OUL_URL`) | Bas-URL till OUL | `http://localhost:8889` |
 | `portal.remotes.config.path` (`PORTAL_REMOTES_CONFIG_PATH`) | Extern override för modulfederationsregistret | Medföljande standardregister |
 | `portal.mock.handlaggare` (`PORTAL_MOCK_HANDLAGGARE`) | Aktiverar mockad handläggarlista | `false` |
-| `portal.oul.personnummer-typ-id` (`PORTAL_PERSONNUMMER_TYP_ID`) | `id_typ` för personnummer i OUL:s individsökning | `c5f2e2b4-9143-4160-8f4b-30c172f0ac05` |
+| `portal.oul.personnummer-typ-id` (`PORTAL_PERSONNUMMER_TYP_ID`) | `typId` (`individ.typId`) för personnummer i OUL:s individsökning | `c5f2e2b4-9143-4160-8f4b-30c172f0ac05` |
 | `handlaggning.api.base-url` (`HANDLAGGNING_API_BASE_URL`) | Bas-URL till service-handlaggning | `http://localhost:8902`, i prod-profilen `http://rimfrost-k8s-handlaggning:8080` |
 | `portal.sid.timeout` (`PORTAL_SID_TIMEOUT`) | Max väntetid för SID-uppslagen per svar | `PT2S` |
 | `sid.api.base-url` (`SID_API_BASE_URL`) | Bas-URL till service-sid | `http://localhost:8892`, i prod-profilen `http://rimfrost-k8s-sid:8080` |

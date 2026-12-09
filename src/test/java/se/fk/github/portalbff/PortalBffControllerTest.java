@@ -200,8 +200,10 @@ class PortalBffControllerTest
 
    private static final String INDIVID_SEARCH_BODY = """
          {
-             "id_typ": "c5f2e2b4-9143-4160-8f4b-30c172f0ac05",
-             "id_varde": "19900101-9999",
+             "individ": {
+                 "typId": "c5f2e2b4-9143-4160-8f4b-30c172f0ac05",
+                 "varde": "19900101-9999"
+             },
              "statuses": ["Ny"]
          }
          """;
@@ -343,7 +345,7 @@ class PortalBffControllerTest
             .statusCode(200);
 
       WireMockTestResource.getServer().verify(postRequestedFor(urlPathEqualTo(INDIVID_SEARCH_PATH))
-            .withRequestBody(matchingJsonPath("$.id_varde", WireMock.equalTo("19900101-9999"))));
+            .withRequestBody(matchingJsonPath("$.individ.varde", WireMock.equalTo("19900101-9999"))));
    }
 
    @Test

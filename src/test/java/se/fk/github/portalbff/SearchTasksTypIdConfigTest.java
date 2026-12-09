@@ -13,7 +13,7 @@ import java.util.Map;
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static io.restassured.RestAssured.given;
 
-// PBFF-FR-05.7: the id_typ sent to OUL comes from configuration, not from code.
+// PBFF-FR-05.7: the typId (individ.typId) sent to OUL comes from configuration, not from code.
 @QuarkusTest
 @QuarkusTestResource(WireMockTestResource.class)
 @TestProfile(SearchTasksTypIdConfigTest.CustomTypId.class)
@@ -53,6 +53,6 @@ class SearchTasksTypIdConfigTest
 
       WireMockTestResource.getServer().verify(
             postRequestedFor(urlPathEqualTo("/uppgifter/individ/unassignable"))
-                  .withRequestBody(matchingJsonPath("$.id_typ", equalTo("personnummer"))));
+                  .withRequestBody(matchingJsonPath("$.individ.typId", equalTo("personnummer"))));
    }
 }
