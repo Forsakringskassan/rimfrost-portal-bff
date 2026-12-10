@@ -70,9 +70,9 @@ Portal BFF är backend-för-frontend för handläggarportalen. Den ger portalens
 - **PBFF-FR-05.1** BFF:n ska erbjuda en ändpunkt för att söka uppgifter på personnummer.
   Personnumret ska skickas i anropets body och inte i URL:en, så att det inte hamnar i
   åtkomstloggar (`POST /tasks/search`, samma mönster som `POST /tasks`). Ändpunkten ska anropa
-  OUL `POST /uppgifter/individ/unassignable` med `id_typ` (den konfigurerade identitetstypen för
-  personnummer, PBFF-FR-05.7), `id_varde` (personnumret) och `statuses: ["Ny"]` i bodyn, så att
-  personnumret inte heller hamnar i URL:en mot OUL.
+  OUL `POST /uppgifter/individ/unassignable` med `individ: { typId, varde }` (`typId` är den
+  konfigurerade identitetstypen för personnummer, PBFF-FR-05.7, och `varde` personnumret) och
+  `statuses: ["Ny"]` i bodyn, så att personnumret inte heller hamnar i URL:en mot OUL.
 - **PBFF-FR-05.2** Ändpunkten ska skicka vidare handläggarens bearer-token till OUL, på samma
   sätt som övriga uppgiftsanrop.
 - **PBFF-FR-05.3** Ändpunkten ska svara med uppgifterna i samma form som övriga uppgiftslistor
@@ -85,7 +85,7 @@ Portal BFF är backend-för-frontend för handläggarportalen. Den ger portalens
 - **PBFF-FR-05.6** Personnumret ska normaliseras till formatet `ÅÅÅÅMMDD-NNNN` innan OUL anropas,
   oavsett om klienten skickat det med eller utan bindestreck. Ett personnummer i annat format ska
   ge 400 utan att OUL anropas.
-- **PBFF-FR-05.7** Värdet för identitetstypen personnummer (`id_typ` mot OUL) ska läsas från
+- **PBFF-FR-05.7** Värdet för identitetstypen personnummer (`individ.typId` mot OUL) ska läsas från
   BFF:ens konfiguration och får inte vara hårdkodat.
 
 ### PBFF-FR-06 — Processvy för uppgiften
