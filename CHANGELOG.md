@@ -2,6 +2,16 @@
 
 Changelog of rimfrost-portal-bff.
 
+## 2.4.0 (2026-12-10)
+
+### Features
+
+-  skicka individ som Idtyp {typId, varde} i individsökningen mot OUL, enligt oul-openapi 3.0.0 (FKPOC-1599) ([03258](https://github.com/Forsakringskassan/rimfrost-portal-bff/commit/03258b420f948b0) LisaWedin_Ductus)  
+
+### Bug Fixes
+
+-  åtgärda review-kommentarer (FKPOC-1599) ([fb930](https://github.com/Forsakringskassan/rimfrost-portal-bff/commit/fb9309f08664001) LisaWedin_Ductus)  
+
 ## 2.3.2 (2026-12-08)
 
 ### Bug Fixes
