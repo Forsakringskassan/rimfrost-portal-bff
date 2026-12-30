@@ -2,6 +2,12 @@
 
 Changelog of rimfrost-portal-bff.
 
+## 2.4.2 (2026-12-30)
+
+### Bug Fixes
+
+-  bump rimfrost-framework-handlaggning-adapter to 2.1.0 and rimfrost-framework-sid-adapter to 0.1.0 ([477b8](https://github.com/Forsakringskassan/rimfrost-portal-bff/commit/477b816b5e47d9d) Ulf Slunga)  
+
 ## 2.4.1 (2026-12-20)
 
 ### Dependency updates
