@@ -2,6 +2,11 @@
 
 Changelog of rimfrost-portal-bff.
 
+## 2.4.1 (2026-12-20)
+
+### Dependency updates
+
+- update forsakringskassan/.github digest to 28e041c ([436d2](https://github.com/Forsakringskassan/rimfrost-portal-bff/commit/436d27868a04ac3) renovate[bot])  
 ## 2.4.0 (2026-12-10)
 
 ### Features
